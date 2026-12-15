@@ -20,7 +20,7 @@ beginDialog:
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
         "**Certifications and Licenses**" & Char(10) & Char(10) & Coalesce(Global.NP_Draft.certifications, "None") &
         Char(10) & Char(10) &
-        Coalesce(Global.NP_PendingQuestion, "Does this draft look right, or is there anything you'd like to change?")
+        If(IsBlank(Global.NP_PendingQuestion), "Does this draft look right, or is there anything you'd like to change?", "One more thing to clarify before we go on: " & Global.NP_PendingQuestion)
 
     - kind: SetVariable
       id: sendDraft

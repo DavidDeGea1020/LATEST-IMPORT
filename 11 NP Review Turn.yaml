@@ -23,7 +23,9 @@ beginDialog:
       id: setRev
       variable: init:Topic.Rev
       value: |-
-        =Trim(Global.NP_Interp.structuredOutput.revision_request & If(Topic.FactChange, " Reflect these corrected facts from the manager: " & Global.NP_Interp.structuredOutput.saved_summary & ".", ""))
+        =Trim(Global.NP_Interp.structuredOutput.revision_request & If(Topic.FactChange, " Reflect these corrected facts from the manager: " & Global.NP_Interp.structuredOutput.saved_summary & ".", "") &
+          If(Topic.FactChange && ("HasDirectReports" in Global.NP_Interp.structuredOutput.changed_fields || "DirectReportCount" in Global.NP_Interp.structuredOutput.changed_fields),
+            " People leadership is now: " & Global.NP_PeopleLeadership & ". Apply the people-leadership rules for that status now, adding or removing the standard people-leadership duties as needed.", ""))
 
     - kind: SetVariable
       id: setApproved
@@ -52,7 +54,7 @@ beginDialog:
               value: =Trim(Global.NP_TitleResponse & " " & System.Activity.Text)
 
         - id: respondingToComparison
-          condition: =Global.NP_Stage = "ComparisonReview"
+          condition: =Global.NP_Stage = "ComparisonReview" && Global.NP_ComparisonQuestionAsked
           actions:
             - kind: SetVariable
               id: appendComparisonResponse
@@ -89,7 +91,7 @@ beginDialog:
               id: sendPendingQuestion
               variable: Global.NP_Reply
               value: |-
-                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) & Global.NP_PendingQuestion
+                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) & "One more thing to clarify before we go on: " & Global.NP_PendingQuestion
 
             - kind: SetVariable
               id: setLastAskPending

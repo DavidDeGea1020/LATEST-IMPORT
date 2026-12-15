@@ -1,0 +1,68 @@
+JARVIS CREATE NEW POSITION - ROUND 6 (after Test run 5)
+=====================================================================
+No flow changes. No flow inputs or outputs change.
+Apply on top of round 5 (topics 05 and 12 and the round 5 prompts stay as they are).
+
+
+1. TOPICS - paste these 6 over the current ones (IDs are filled in)
+---------------------------------------------------------------------
+Paste 01 first (it creates one new variable, Global.NP_ComparisonQuestionAsked).
+
+01 Create New Position      new variable for the comparison turn
+06 NP Show Draft            a question raised by an edit now starts with
+07 NP Show KSAs               "One more thing to clarify before we go on:"
+08 NP Final Review          opens with "All right, here's the complete job
+                            description for your final review."
+09 NP Title and Comparison  the title and comparison results always get
+                            their own turn (see below)
+11 NP Review Turn           - when the number of direct reports changes,
+                              the draft applies the people-leadership
+                              duties right away
+                            - a "yes" to "Shall I put together the final
+                              review?" is not saved as the manager's
+                              response to an overlap
+
+How the title and comparison step now works
+- After the KSAs are approved: one "One moment..." message, then the
+  checks run (comparison first, then title).
+- Title has concerns: the title question is asked on its own. After
+  the manager answers, the comparison results come next.
+- Otherwise, one message shows:
+    Title check: the title review's assessment
+    Similar existing jobs: each high or medium match with what it
+      shares and how it differs, or "None of the existing jobs I
+      reviewed overlap closely with this role (closest: ...)"
+  It ends with the comparison question if there is real overlap,
+  otherwise with "Shall I put together the complete job description
+  for your final review?"
+- The final review only appears after the manager replies.
+
+
+2. FINAL CHECK PROMPT - change one line
+---------------------------------------------------------------------
+Why: it asked for the equivalency sentence on "Bachelor's Degree ...
+Preferred", but with a High School minimum the second line already
+covers it.
+
+Find:
+  - Education matches the intake level and Required or Preferred status; a degree includes the equivalency sentence.
+
+Replace with:
+  - Education matches the intake level and Required or Preferred status; a degree includes the equivalency sentence, except when the intake gives a High School Diploma / GED minimum plus a preferred higher degree: then the two lines "[degree] ... Preferred" and "High School Diploma or GED equivalent. Required" are correct and complete.
+
+
+3. TEST
+---------------------------------------------------------------------
+Re-run Test run 5 word for word. Expected:
+- Correcting 1 to 4 direct reports updates the supervision duty AND
+  adds the people-leadership duties in the same turn, with the hiring
+  question introduced by "One more thing to clarify before we go on:".
+- After "they look good" on the KSAs: "One moment..." and then a
+  separate message with the Title check and Similar existing jobs,
+  ending with one question.
+- The complete job description appears only after you reply.
+- The final review no longer asks for an equivalency sentence on the
+  Bachelor's line.
+
+Simulation: 41/41 scenarios pass on both topic sets, including a
+replay of Test run 5. All 24 planted-bug checks are caught.

@@ -55,7 +55,7 @@ beginDialog:
       variable: init:Topic.FinalMsg
       value: |-
         =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
-        "Here's the complete job description." & Char(10) & Char(10) &
+        "All right, here's the complete job description for your final review." & Char(10) & Char(10) &
         "**" & Global.NP_Intake.RequestedTitle & "**" & Char(10) & Char(10) &
         "**Purpose**" & Char(10) & Char(10) & Global.NP_Draft.purpose &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
@@ -80,7 +80,7 @@ beginDialog:
         "**Certifications and Licenses**" & Char(10) & Char(10) & Coalesce(Global.NP_Draft.certifications, "None") &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
         If(Not(IsBlank(Global.NP_PendingQuestion)),
-          Global.NP_PendingQuestion,
+          "One more thing to clarify before you submit: " & Global.NP_PendingQuestion,
         If(CountRows(Topic.FinalOut.structuredOutput.items_to_resolve) > 0,
           "**A few things worth a look before you submit:**" & Char(10) &
           Concat(Topic.FinalOut.structuredOutput.items_to_resolve, "- **" & section & ":** " & text, Char(10)) &

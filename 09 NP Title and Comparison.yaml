@@ -8,6 +8,11 @@ beginDialog:
       variable: init:Topic.RunTitleReview
       value: =Global.NP_TitleReviewJSON = "" || Global.NP_TitleReviewedFor <> Global.NP_Intake.RequestedTitle || Global.NP_TitleRerun
 
+    - kind: SetVariable
+      id: initTitleLine
+      variable: init:Topic.TitleLine
+      value: =""
+
     - kind: ConditionGroup
       id: sendWorkingNote
       conditions:
@@ -57,6 +62,21 @@ beginDialog:
               value: =true
 
             - kind: SetVariable
+              id: defaultComparisonMessage
+              variable: Global.NP_ComparisonMsg
+              value: ="**Similar existing jobs**" & Char(10) & "I didn't find any existing jobs closely related to this one."
+
+            - kind: SetVariable
+              id: defaultComparisonNoQuestion
+              variable: Global.NP_ComparisonQuestionAsked
+              value: =false
+
+            - kind: SetVariable
+              id: markComparisonPendingAlways
+              variable: Global.NP_ComparisonPending
+              value: =true
+
+            - kind: SetVariable
               id: setSimilarCodes
               variable: init:Topic.SimilarCodes
               value: =Substitute(Topic.SimilarOut.structuredOutput.job_codes, " ", "")
@@ -96,25 +116,33 @@ beginDialog:
                       variable: Global.NP_ComparisonJSON
                       value: =JSON(Topic.CompareOut.structuredOutput)
 
-                    - kind: ConditionGroup
-                      id: comparisonOverlaps
-                      conditions:
-                        - id: overlapFound
-                          condition: =Lower(Topic.CompareOut.structuredOutput.result) = "overlaps"
-                          actions:
-                            - kind: SetVariable
-                              id: saveComparisonMessage
-                              variable: Global.NP_ComparisonMsg
-                              value: |-
-                                =If(CountRows(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"])) > 0,
-                                  "**Similar existing jobs**" & Char(10) & Concat(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"]), "- **" & title & "**: " & overlap, Char(10)) & Char(10) & Char(10),
-                                  "") &
-                                Topic.CompareOut.structuredOutput.manager_message
+                    - kind: SetVariable
+                      id: setComparisonOverlap
+                      variable: init:Topic.HasOverlap
+                      value: |-
+                        ="overlap" in Lower(Topic.CompareOut.structuredOutput.result) || CountRows(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) = "high")) > 0
 
-                            - kind: SetVariable
-                              id: markComparisonPending
-                              variable: Global.NP_ComparisonPending
-                              value: =true
+                    - kind: SetVariable
+                      id: saveComparisonMessage
+                      variable: Global.NP_ComparisonMsg
+                      value: |-
+                        ="**Similar existing jobs**" & Char(10) &
+                        If(CountRows(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"])) > 0,
+                          Concat(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"]), "- **" & title & "**: " & overlap & If(IsBlank(difference), "", " " & difference), Char(10)),
+                          "None of the existing jobs I reviewed overlap closely with this role" &
+                          If(CountRows(Topic.CompareOut.structuredOutput.comparisons) > 0, " (closest: " & Concat(FirstN(Topic.CompareOut.structuredOutput.comparisons, 3), title, ", ") & ")", "") & ".") &
+                        If(Topic.HasOverlap,
+                          Char(10) & Char(10) &
+                          If(Right(Trim(Topic.CompareOut.structuredOutput.manager_message), 1) = "?",
+                            Trim(Topic.CompareOut.structuredOutput.manager_message),
+                            Trim(Topic.CompareOut.structuredOutput.manager_message & " " &
+                              If(CountRows(Topic.CompareOut.structuredOutput.questions_for_manager) > 0, First(Topic.CompareOut.structuredOutput.questions_for_manager).text, "How will this role's work differ from these jobs?"))),
+                          "")
+
+                    - kind: SetVariable
+                      id: saveComparisonHasQuestion
+                      variable: Global.NP_ComparisonQuestionAsked
+                      value: =Topic.HasOverlap
 
     - kind: ConditionGroup
       id: runTitleReviewIfNeeded
@@ -149,6 +177,12 @@ beginDialog:
               id: clearTitleRerun
               variable: Global.NP_TitleRerun
               value: =false
+
+            - kind: SetVariable
+              id: setTitleLine
+              variable: Topic.TitleLine
+              value: |-
+                ="**Title check**" & Char(10) & Coalesce(Trim(Topic.TitleOut.structuredOutput.manager_message), "The title **" & Global.NP_Intake.RequestedTitle & "** fits the work described.") & Char(10) & Char(10)
 
             - kind: ConditionGroup
               id: titleHasConcerns
@@ -211,7 +245,10 @@ beginDialog:
               id: buildComparisonMessage
               variable: init:Topic.CompareMsg
               value: |-
-                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) & Global.NP_ComparisonMsg
+                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
+                Topic.TitleLine &
+                Global.NP_ComparisonMsg &
+                If(Global.NP_ComparisonQuestionAsked, "", Char(10) & Char(10) & "Shall I put together the complete job description for your final review?")
 
             - kind: SetVariable
               id: comparisonShown

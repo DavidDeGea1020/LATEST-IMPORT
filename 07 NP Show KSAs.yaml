@@ -20,7 +20,7 @@ beginDialog:
         Char(10) & Char(10) &
         "**Abilities**" & Char(10) & Concat(Global.NP_KSAs.abilities, "- " & text & " _(" & supports & ")_", Char(10)) &
         Char(10) & Char(10) &
-        Coalesce(Global.NP_PendingQuestion, "Do these Knowledge, Skills, and Abilities fit the role, or is there anything you'd like to add, change, or remove?")
+        If(IsBlank(Global.NP_PendingQuestion), "Do these Knowledge, Skills, and Abilities fit the role, or is there anything you'd like to add, change, or remove?", "One more thing to clarify before we go on: " & Global.NP_PendingQuestion)
 
     - kind: SetVariable
       id: sendKSAs
