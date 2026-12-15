@@ -1,0 +1,85 @@
+JARVIS CREATE NEW POSITION - ROUND 5 (after Test run 4)
+=====================================================================
+No flow changes. No flow inputs or outputs change.
+
+1. TOPICS - paste these 8 over the current ones (IDs are filled in)
+---------------------------------------------------------------------
+01 Create New Position    reworded questions (no sample answers, no
+                          "not sure is fine"), duties ask for at least
+                          5, three new state variables
+05 NP Apply Changes       a question raised by a requested edit becomes
+                          the one closing question of the next screen
+06 NP Show Draft          ends with one question; first-draft notes and
+                          side questions no longer shown
+07 NP Show KSAs           same for the KSAs
+08 NP Final Review        one closing question
+09 NP Title and Comparison  comparison now runs on the first pass,
+                          together with the title check; the title
+                          concern is asked first, then the comparison
+                          question appears right after without
+                          re-running anything
+11 NP Review Turn         handles a follow-up question raised during
+                          the title or comparison step
+12 NP Intake Turn         every question asked in order (an answer
+                          given early is confirmed, not skipped);
+                          asks how many direct reports when the
+                          answer is just "yes"; asks once for more
+                          duties when fewer than 5; supervisor saved as
+                          "Name, Title (Department: X; Division: Y)"
+
+New global variables (created automatically by topic 01):
+  Global.NP_AskedItems, Global.NP_PendingQuestion,
+  Global.NP_ComparisonMsg, Global.NP_ComparisonPending
+Paste 01 first so these exist before the other topics reference them.
+
+
+2. INTAKE REPLY PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Intake Reply prompt (round 5 - replace all).txt". This replaces
+the original text and all the lines you added earlier. The 7 inputs
+and the Text output are unchanged.
+
+
+3. INTERPRET MANAGER REPLY PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Interpret Manager Reply (round 5).txt". It contains the round 4
+edit plus:
+  - confirming a value already captured is "approve"
+  - duties added in a follow-up are appended to the list
+  - Department is the department name only (no "Human Res:")
+  - direct reports only from an explicit statement
+  - "high school required, bachelor's preferred" keeps both
+The 6 inputs and the JSON output format are unchanged.
+
+
+4. DRAFT NEW POSITION PROMPT - add one line
+---------------------------------------------------------------------
+Under EDUCATION, find:
+  - For a degree, add on a new line, word for word: "An equivalent combination of education and relevant professional experience may be considered in lieu of a degree."
+
+Add this line right after it:
+  - If Education also names a preferred higher degree (for example "High School Diploma / GED; preferred: Bachelor's Degree - Finance"), write two lines and nothing else: first "[degree] in [field] or related field. Preferred" (omit "in [field]" if no field; no "Or" and no equivalency sentence), then "High School Diploma or GED equivalent. Required".
+
+Why this exact format: the Save New Position Request flow reads the
+first line as the education level (Bachelor's Degree, Preferred) and
+the line containing "equivalent" as the second education line in the
+Word document, so both show up without any flow change.
+
+
+5. TEST
+---------------------------------------------------------------------
+Re-run Test run 4 word for word. Expected:
+- Direct reports is asked right after "reports to", in order.
+- "supervises the evening team and approves payroll" gets one request
+  for more duties (at least 5).
+- The department is offered as "Total Rewards", not "Human Res: Total
+  Rewards".
+- The draft shows both education lines.
+- Every message ends with exactly one question.
+- After the KSAs, one "One moment" message; the title question comes
+  first, then the comparison question right after you answer it.
+
+Simulation: 40/40 scenarios pass on both topic sets, including a
+replay of Test run 4 and new tests for the direct-report count, the
+5-duty minimum, confirmed early answers, and one question per screen.
+All 20 planted-bug checks are caught.

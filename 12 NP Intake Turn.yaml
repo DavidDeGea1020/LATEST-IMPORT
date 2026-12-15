@@ -117,7 +117,11 @@ beginDialog:
               variable: init:Topic.SupList
               value: |-
                 =ForAll(Table(ParseJSON(Coalesce(Topic.SupMatches, "[]"))),
-                  {Option: Text(ThisRecord.Value.Name) & ", " & Text(ThisRecord.Value.SupervisorTitle) & " (" & Text(ThisRecord.Value.Division) & ": " & Text(ThisRecord.Value.Department) & ")"}
+                  {Option: Trim(Text(ThisRecord.Value.Name)) &
+                    If(IsBlank(Trim(Text(ThisRecord.Value.SupervisorTitle))), "", ", " & Trim(Text(ThisRecord.Value.SupervisorTitle))) &
+                    If(Not(IsBlank(Trim(Text(ThisRecord.Value.Department)))),
+                      " (Department: " & Trim(Text(ThisRecord.Value.Department)) & If(IsBlank(Trim(Text(ThisRecord.Value.Division))), "", "; Division: " & Trim(Text(ThisRecord.Value.Division))) & ")",
+                      If(IsBlank(Trim(Text(ThisRecord.Value.TeamDepartments))), "", " (Teams: " & Trim(Text(ThisRecord.Value.TeamDepartments)) & ")"))}
                 )
 
             - kind: ConditionGroup
@@ -238,6 +242,7 @@ beginDialog:
       variable: init:Topic.OpenItems
       value: |-
         =Filter(Global.NP_Questions,
+          (Not(Key in ["RequestedTitle", "Sales", "RelationshipManager", "NMLS"]) && Not((";" & Key & ";") in Global.NP_AskedItems)) ||
           Switch(Key,
             "RequestedTitle", IsBlank(Global.NP_Intake.RequestedTitle),
             "Sales", IsBlank(Global.NP_Intake.Sales) && Not("Unsure about sales:" in Global.NP_Intake.ClassificationNotes),
@@ -291,12 +296,70 @@ beginDialog:
               variable: Global.NP_FollowUpsUsed
               value: =Global.NP_FollowUpsUsed & "Conflict-" & Global.NP_Interp.structuredOutput.conflict_item & ";"
 
+    - kind: SetVariable
+      id: setDutyCount
+      variable: init:Topic.DutyCount
+      value: |-
+        =CountRows(Filter(Split(Substitute(Substitute(Substitute(Global.NP_Intake.DailyWork, ";", ","), Char(10), ","), " and ", ","), ","), Not(IsBlank(Trim(Value)))))
+
+    - kind: ConditionGroup
+      id: requiredDetailFollowUps
+      conditions:
+        - id: needDirectReportCount
+          condition: |-
+            =IsBlank(Topic.FollowAsk) && Global.NP_Intake.HasDirectReports = "Yes" && IsBlank(Global.NP_Intake.DirectReportCount) && ";DirectReports;" in Global.NP_AskedItems && Not("DRCount;" in Global.NP_FollowUpsUsed)
+          actions:
+            - kind: SetVariable
+              id: setCountAsk
+              variable: Topic.FollowAsk
+              value: ="How many people will report directly to this position?"
+
+            - kind: SetVariable
+              id: setCountItem
+              variable: Topic.FollowItem
+              value: ="DirectReports"
+
+            - kind: SetVariable
+              id: setCountNote
+              variable: Topic.FollowNote
+              value: ="Ask only for the number of direct reports."
+
+            - kind: SetVariable
+              id: markCountUsed
+              variable: Global.NP_FollowUpsUsed
+              value: =Global.NP_FollowUpsUsed & "DRCount;"
+
+        - id: needMoreDuties
+          condition: |-
+            =IsBlank(Topic.FollowAsk) && ";DailyWork;" in Global.NP_AskedItems && Global.NP_CurrentItem = "DailyWork" && Not(IsBlank(Global.NP_Intake.DailyWork)) && Global.NP_Intake.DailyWork <> "Not specified" && Topic.DutyCount < 5 && Not("DutiesMore;" in Global.NP_FollowUpsUsed)
+          actions:
+            - kind: SetVariable
+              id: setDutiesAsk
+              variable: Topic.FollowAsk
+              value: |-
+                ="That's " & Text(Topic.DutyCount) & If(Topic.DutyCount = 1, " duty", " duties") & " so far. What other work will this role do on a regular basis? Please add enough to reach at least 5."
+
+            - kind: SetVariable
+              id: setDutiesItem
+              variable: Topic.FollowItem
+              value: ="DailyWork"
+
+            - kind: SetVariable
+              id: setDutiesNote
+              variable: Topic.FollowNote
+              value: ="Say how many duties are listed so far and ask for more to reach at least 5. Don't suggest example duties."
+
+            - kind: SetVariable
+              id: markDutiesUsed
+              variable: Global.NP_FollowUpsUsed
+              value: =Global.NP_FollowUpsUsed & "DutiesMore;"
+
     - kind: ConditionGroup
       id: readinessCheckpointA
       conditions:
         - id: runReadinessA
           condition: |-
-            =IsBlank(Topic.FollowAsk) && Not(IsBlank(Global.NP_Intake.DailyWork)) && Not("RunA;" in Global.NP_ReadinessRuns)
+            =IsBlank(Topic.FollowAsk) && Not(IsBlank(Global.NP_Intake.DailyWork)) && ";DailyWork;" in Global.NP_AskedItems && Not("RunA;" in Global.NP_ReadinessRuns)
           actions:
             - kind: InvokeAIBuilderModelAction
               id: readinessReviewA
@@ -324,7 +387,7 @@ beginDialog:
               conditions:
                 - id: readinessANeedsMore
                   condition: |-
-                    =Not(Topic.ReadyA.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyA.structuredOutput.questions) > 0 && First(Topic.ReadyA.structuredOutput.questions).section = "Principal Duties"
+                    =Not(Topic.ReadyA.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyA.structuredOutput.questions) > 0 && First(Topic.ReadyA.structuredOutput.questions).section = "Principal Duties" && Not("DutiesMore;" in Global.NP_FollowUpsUsed)
                   actions:
                     - kind: SetVariable
                       id: setReadinessAAsk
@@ -339,7 +402,7 @@ beginDialog:
                     - kind: SetVariable
                       id: setReadinessANote
                       variable: Topic.FollowNote
-                      value: ="Keep it quick, and make clear a few more regular tasks or a short clarification is all that's needed."
+                      value: ="Ask for the specific detail plainly."
 
                     - kind: SetVariable
                       id: markReadinessAUsed
@@ -379,7 +442,7 @@ beginDialog:
               conditions:
                 - id: readinessBNeedsMore
                   condition: |-
-                    =Not(Topic.ReadyB.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyB.structuredOutput.questions) > 0 && Not(("ReadinessA-" & First(Topic.ReadyB.structuredOutput.questions).section & ";") in Global.NP_FollowUpsUsed)
+                    =Not(Topic.ReadyB.structuredOutput.ready_to_draft) && CountRows(Topic.ReadyB.structuredOutput.questions) > 0 && Not(("ReadinessA-" & First(Topic.ReadyB.structuredOutput.questions).section & ";") in Global.NP_FollowUpsUsed) && Not(First(Topic.ReadyB.structuredOutput.questions).section = "Principal Duties" && "DutiesMore;" in Global.NP_FollowUpsUsed)
                   actions:
                     - kind: SetVariable
                       id: setReadinessBAsk
@@ -394,7 +457,7 @@ beginDialog:
                     - kind: SetVariable
                       id: setReadinessBNote
                       variable: Topic.FollowNote
-                      value: ="This is the last check before the first draft. Keep it quick and optional."
+                      value: ="This is the last question before the first draft. Ask it plainly and specifically."
 
                     - kind: SetVariable
                       id: markReadinessBUsed
@@ -470,6 +533,11 @@ beginDialog:
               id: setCurrentItem
               variable: Global.NP_CurrentItem
               value: =Topic.Next.Key
+
+            - kind: SetVariable
+              id: markQuestionAsked
+              variable: Global.NP_AskedItems
+              value: =Global.NP_AskedItems & Topic.Next.Key & ";"
 
             - kind: SetVariable
               id: setLastAsk

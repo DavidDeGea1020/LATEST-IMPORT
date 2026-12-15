@@ -26,89 +26,6 @@ beginDialog:
               activity: One moment while I check the title against the updated work.
 
     - kind: ConditionGroup
-      id: runTitleReviewIfNeeded
-      conditions:
-        - id: titleReviewNeeded
-          condition: =Topic.RunTitleReview
-          actions:
-            - kind: InvokeAIBuilderModelAction
-              id: titleLevelReview
-              input:
-                binding:
-                  IntakeJSON: |-
-                    =JSON({captured: Global.NP_Intake, people_leadership: Global.NP_PeopleLeadership, readiness_review: Global.NP_ReadinessJSON})
-                  DraftJSON: =JSON(Global.NP_Draft)
-                  KSAsJSON: =JSON(Global.NP_KSAs)
-              output:
-                binding:
-                  predictionOutput: Topic.TitleOut
-              aIModelId: 4151b531-db27-4273-8af3-36b46ec161d3
-
-            - kind: SetVariable
-              id: saveTitleReviewJSON
-              variable: Global.NP_TitleReviewJSON
-              value: =JSON(Topic.TitleOut.structuredOutput)
-
-            - kind: SetVariable
-              id: saveTitleReviewedFor
-              variable: Global.NP_TitleReviewedFor
-              value: =Global.NP_Intake.RequestedTitle
-
-            - kind: SetVariable
-              id: clearTitleRerun
-              variable: Global.NP_TitleRerun
-              value: =false
-
-            - kind: ConditionGroup
-              id: titleHasConcerns
-              conditions:
-                - id: titleNotConsistent
-                  condition: =Lower(Topic.TitleOut.structuredOutput.result) <> "consistent"
-                  actions:
-                    - kind: SetVariable
-                      id: buildTitleMessage
-                      variable: init:Topic.TitleMsg
-                      value: |-
-                        =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
-                        Topic.TitleOut.structuredOutput.manager_message &
-                        If(CountRows(Topic.TitleOut.structuredOutput.questions_for_manager) > 0, Char(10) & Char(10) & Concat(Topic.TitleOut.structuredOutput.questions_for_manager, text, " "), "") &
-                        Char(10) & Char(10) & "You can keep the title as is, propose a different one, or tell me more about the work."
-
-                    - kind: SetVariable
-                      id: sendTitleConcerns
-                      variable: Global.NP_Reply
-                      value: |-
-                        =Topic.TitleMsg
-
-                    - kind: SetVariable
-                      id: setStageTitleReview
-                      variable: Global.NP_Stage
-                      value: ="TitleReview"
-
-                    - kind: SetVariable
-                      id: setCurrentItemTitle
-                      variable: Global.NP_CurrentItem
-                      value: ="Review"
-
-                    - kind: SetVariable
-                      id: setLastAskTitle
-                      variable: Global.NP_LastAsk
-                      value: =Topic.TitleMsg
-
-                    - kind: SetVariable
-                      id: clearChangeNotesTitle
-                      variable: Global.NP_ChangeNotes
-                      value: =""
-
-                    - kind: SetVariable
-                      id: clearDraftChangedTitle
-                      variable: Global.NP_DraftChanged
-                      value: =false
-
-                    - kind: EndDialog
-                      id: endForTitleConcerns
-
-    - kind: ConditionGroup
       id: runComparisonIfNeeded
       conditions:
         - id: comparisonNotDone
@@ -186,49 +103,154 @@ beginDialog:
                           condition: =Lower(Topic.CompareOut.structuredOutput.result) = "overlaps"
                           actions:
                             - kind: SetVariable
-                              id: buildComparisonMessage
-                              variable: init:Topic.CompareMsg
+                              id: saveComparisonMessage
+                              variable: Global.NP_ComparisonMsg
                               value: |-
-                                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
-                                Topic.CompareOut.structuredOutput.manager_message &
-                                If(CountRows(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"])) > 0,
-                                  Char(10) & Char(10) & Concat(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"]), "- **" & title & "**: " & overlap, Char(10)),
+                                =If(CountRows(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"])) > 0,
+                                  "**Similar existing jobs**" & Char(10) & Concat(Filter(Topic.CompareOut.structuredOutput.comparisons, Lower(similarity) in ["high", "medium"]), "- **" & title & "**: " & overlap, Char(10)) & Char(10) & Char(10),
                                   "") &
-                                Char(10) & Char(10) & "If the draft already captures what makes this role different, just say so and we'll move on."
+                                Topic.CompareOut.structuredOutput.manager_message
 
                             - kind: SetVariable
-                              id: sendComparison
-                              variable: Global.NP_Reply
-                              value: |-
-                                =Topic.CompareMsg
+                              id: markComparisonPending
+                              variable: Global.NP_ComparisonPending
+                              value: =true
 
-                            - kind: SetVariable
-                              id: setStageComparisonReview
-                              variable: Global.NP_Stage
-                              value: ="ComparisonReview"
+    - kind: ConditionGroup
+      id: runTitleReviewIfNeeded
+      conditions:
+        - id: titleReviewNeeded
+          condition: =Topic.RunTitleReview
+          actions:
+            - kind: InvokeAIBuilderModelAction
+              id: titleLevelReview
+              input:
+                binding:
+                  IntakeJSON: |-
+                    =JSON({captured: Global.NP_Intake, people_leadership: Global.NP_PeopleLeadership, readiness_review: Global.NP_ReadinessJSON})
+                  DraftJSON: =JSON(Global.NP_Draft)
+                  KSAsJSON: =JSON(Global.NP_KSAs)
+              output:
+                binding:
+                  predictionOutput: Topic.TitleOut
+              aIModelId: 4151b531-db27-4273-8af3-36b46ec161d3
 
-                            - kind: SetVariable
-                              id: setCurrentItemComparison
-                              variable: Global.NP_CurrentItem
-                              value: ="Review"
+            - kind: SetVariable
+              id: saveTitleReviewJSON
+              variable: Global.NP_TitleReviewJSON
+              value: =JSON(Topic.TitleOut.structuredOutput)
 
-                            - kind: SetVariable
-                              id: setLastAskComparison
-                              variable: Global.NP_LastAsk
-                              value: =Topic.CompareMsg
+            - kind: SetVariable
+              id: saveTitleReviewedFor
+              variable: Global.NP_TitleReviewedFor
+              value: =Global.NP_Intake.RequestedTitle
 
-                            - kind: SetVariable
-                              id: clearChangeNotesComparison
-                              variable: Global.NP_ChangeNotes
-                              value: =""
+            - kind: SetVariable
+              id: clearTitleRerun
+              variable: Global.NP_TitleRerun
+              value: =false
 
-                            - kind: SetVariable
-                              id: clearDraftChangedComparison
-                              variable: Global.NP_DraftChanged
-                              value: =false
+            - kind: ConditionGroup
+              id: titleHasConcerns
+              conditions:
+                - id: titleNotConsistent
+                  condition: =Lower(Topic.TitleOut.structuredOutput.result) <> "consistent"
+                  actions:
+                    - kind: SetVariable
+                      id: buildTitleMessage
+                      variable: init:Topic.TitleMsg
+                      value: |-
+                        =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
+                        Topic.TitleOut.structuredOutput.manager_message &
+                        Char(10) & Char(10) &
+                        If(CountRows(Topic.TitleOut.structuredOutput.questions_for_manager) > 0,
+                          First(Topic.TitleOut.structuredOutput.questions_for_manager).text,
+                          "Would you like to keep the requested title, or propose a different one?")
 
-                            - kind: EndDialog
-                              id: endForComparison
+                    - kind: SetVariable
+                      id: sendTitleConcerns
+                      variable: Global.NP_Reply
+                      value: |-
+                        =Topic.TitleMsg
+
+                    - kind: SetVariable
+                      id: setStageTitleReview
+                      variable: Global.NP_Stage
+                      value: ="TitleReview"
+
+                    - kind: SetVariable
+                      id: setCurrentItemTitle
+                      variable: Global.NP_CurrentItem
+                      value: ="Review"
+
+                    - kind: SetVariable
+                      id: setLastAskTitle
+                      variable: Global.NP_LastAsk
+                      value: =Topic.TitleMsg
+
+                    - kind: SetVariable
+                      id: clearChangeNotesTitle
+                      variable: Global.NP_ChangeNotes
+                      value: =""
+
+                    - kind: SetVariable
+                      id: clearDraftChangedTitle
+                      variable: Global.NP_DraftChanged
+                      value: =false
+
+                    - kind: EndDialog
+                      id: endForTitleConcerns
+
+    - kind: ConditionGroup
+      id: showComparisonIfPending
+      conditions:
+        - id: comparisonPending
+          condition: =Global.NP_ComparisonPending
+          actions:
+            - kind: SetVariable
+              id: buildComparisonMessage
+              variable: init:Topic.CompareMsg
+              value: |-
+                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) & Global.NP_ComparisonMsg
+
+            - kind: SetVariable
+              id: comparisonShown
+              variable: Global.NP_ComparisonPending
+              value: =false
+
+            - kind: SetVariable
+              id: sendComparison
+              variable: Global.NP_Reply
+              value: |-
+                =Topic.CompareMsg
+
+            - kind: SetVariable
+              id: setStageComparisonReview
+              variable: Global.NP_Stage
+              value: ="ComparisonReview"
+
+            - kind: SetVariable
+              id: setCurrentItemComparison
+              variable: Global.NP_CurrentItem
+              value: ="Review"
+
+            - kind: SetVariable
+              id: setLastAskComparison
+              variable: Global.NP_LastAsk
+              value: =Topic.CompareMsg
+
+            - kind: SetVariable
+              id: clearChangeNotesComparison
+              variable: Global.NP_ChangeNotes
+              value: =""
+
+            - kind: SetVariable
+              id: clearDraftChangedComparison
+              variable: Global.NP_DraftChanged
+              value: =false
+
+            - kind: EndDialog
+              id: endForComparison
 
     - kind: BeginDialog
       id: goToFinalReview

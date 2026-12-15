@@ -82,6 +82,35 @@ beginDialog:
     - kind: ConditionGroup
       id: nextStepByStage
       conditions:
+        - id: pendingQuestionDuringChecks
+          condition: =Not(IsBlank(Global.NP_PendingQuestion)) && Global.NP_Stage in ["TitleReview", "ComparisonReview"]
+          actions:
+            - kind: SetVariable
+              id: sendPendingQuestion
+              variable: Global.NP_Reply
+              value: |-
+                =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) & Global.NP_PendingQuestion
+
+            - kind: SetVariable
+              id: setLastAskPending
+              variable: Global.NP_LastAsk
+              value: =Global.NP_PendingQuestion
+
+            - kind: SetVariable
+              id: clearPendingAfterAsk
+              variable: Global.NP_PendingQuestion
+              value: =""
+
+            - kind: SetVariable
+              id: rerunTitleIfChanged
+              variable: Global.NP_TitleRerun
+              value: =Global.NP_TitleRerun || (Global.NP_Stage = "TitleReview" && Topic.Target <> "none")
+
+            - kind: SetVariable
+              id: clearChangeNotesAfterAsk
+              variable: Global.NP_ChangeNotes
+              value: =""
+
         - id: draftRevised
           condition: =Global.NP_Stage = "DraftReview" && Topic.Target <> "none"
           actions:

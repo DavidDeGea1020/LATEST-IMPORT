@@ -13,6 +13,11 @@ beginDialog:
       variable: Global.NP_ChangeNotes
       value: =""
 
+    - kind: SetVariable
+      id: resetPendingQuestion
+      variable: Global.NP_PendingQuestion
+      value: =""
+
     - kind: ConditionGroup
       id: reviseDraftIfNeeded
       conditions:
@@ -32,9 +37,13 @@ beginDialog:
               id: setDraftChangeNotes
               variable: Global.NP_ChangeNotes
               value: |-
-                =If(IsBlank(Global.NP_Draft.change_summary), "", Global.NP_Draft.change_summary) &
-                If(CountRows(Global.NP_Draft.notes_for_manager) > 0, " " & Concat(Global.NP_Draft.notes_for_manager, text, " "), "") &
-                If(CountRows(Global.NP_Draft.questions_for_manager) > 0, Char(10) & Char(10) & "**One question:** " & First(Global.NP_Draft.questions_for_manager).text, "")
+                =If(IsBlank(Global.NP_Draft.change_summary), "", Global.NP_Draft.change_summary)
+
+            - kind: SetVariable
+              id: setDraftPendingQuestion
+              variable: Global.NP_PendingQuestion
+              value: |-
+                =If(CountRows(Global.NP_Draft.questions_for_manager) > 0, First(Global.NP_Draft.questions_for_manager).text, "")
 
     - kind: ConditionGroup
       id: reviseKSAsIfNeeded
@@ -59,8 +68,7 @@ beginDialog:
               value: |-
                 =Global.NP_ChangeNotes &
                 If(Global.NP_ChangeTarget in ["ksas", "both"] && Not(IsBlank(Global.NP_KSAs.change_summary)) && Global.NP_KSAs.change_summary <> "No changes requested.",
-                  If(IsBlank(Global.NP_ChangeNotes), "", Char(10) & Char(10)) & Global.NP_KSAs.change_summary &
-                  If(CountRows(Global.NP_KSAs.notes_for_manager) > 0, " " & Concat(Global.NP_KSAs.notes_for_manager, text, " "), ""),
+                  If(IsBlank(Global.NP_ChangeNotes), "", Char(10) & Char(10)) & Global.NP_KSAs.change_summary,
                   "")
 
     - kind: SetVariable

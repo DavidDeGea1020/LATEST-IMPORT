@@ -57,7 +57,7 @@ beginDialog:
         =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
         "Here's the complete job description." & Char(10) & Char(10) &
         "**" & Global.NP_Intake.RequestedTitle & "**" & Char(10) & Char(10) &
-        "**Purpose**" & Char(10) & Global.NP_Draft.purpose &
+        "**Purpose**" & Char(10) & Char(10) & Global.NP_Draft.purpose &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
         "**Principal Duties and Responsibilities**" & Char(10) &
         Concat(Sequence(CountRows(Global.NP_Draft.principal_duties)), Text(Value) & ". " & Index(Global.NP_Draft.principal_duties, Value).text, Char(10)) &
@@ -68,23 +68,25 @@ beginDialog:
         "- Client portfolio: " & Coalesce(Global.NP_Intake.RelationshipManager, "Not sure") & Char(10) &
         "- NMLS registration: " & Coalesce(Global.NP_Intake.NMLS, "Not sure") &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
-        "**Education**" & Char(10) & Coalesce(Substitute(Global.NP_Draft.education, Char(10), Char(10) & Char(10)), "Not specified") &
+        "**Education**" & Char(10) & Char(10) & Coalesce(Substitute(Global.NP_Draft.education, Char(10), Char(10) & Char(10)), "Not specified") &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
-        "**Work Experience**" & Char(10) & Coalesce(Concat(Global.NP_Draft.work_experience, text, Char(10) & Char(10)), "Not specified") &
+        "**Work Experience**" & Char(10) & Char(10) & Coalesce(Concat(Global.NP_Draft.work_experience, text, Char(10) & Char(10)), "Not specified") &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
-        "**Knowledge, Skills, and Abilities**" & Char(10) &
-        Concat(Global.NP_KSAs.knowledge, "- " & text, Char(10)) & Char(10) &
-        Concat(Global.NP_KSAs.skills, "- " & text, Char(10)) & Char(10) &
-        Concat(Global.NP_KSAs.abilities, "- " & text, Char(10)) &
+        "**Knowledge, Skills, and Abilities**" & Char(10) & Char(10) &
+        "**Knowledge**" & Char(10) & Concat(Global.NP_KSAs.knowledge, "- " & text, Char(10)) & Char(10) & Char(10) &
+        "**Skills**" & Char(10) & Concat(Global.NP_KSAs.skills, "- " & text, Char(10)) & Char(10) & Char(10) &
+        "**Abilities**" & Char(10) & Concat(Global.NP_KSAs.abilities, "- " & text, Char(10)) &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
-        "**Certifications and Licenses**" & Char(10) & Coalesce(Global.NP_Draft.certifications, "None") &
+        "**Certifications and Licenses**" & Char(10) & Char(10) & Coalesce(Global.NP_Draft.certifications, "None") &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
+        If(Not(IsBlank(Global.NP_PendingQuestion)),
+          Global.NP_PendingQuestion,
         If(CountRows(Topic.FinalOut.structuredOutput.items_to_resolve) > 0,
           "**A few things worth a look before you submit:**" & Char(10) &
           Concat(Topic.FinalOut.structuredOutput.items_to_resolve, "- **" & section & ":** " & text, Char(10)) &
           Char(10) & Char(10) &
-          "I can fix these for you, you can tell me what you'd like changed, or you can submit as is.",
-          "Everything lines up with what you described. Ready to submit, or is there anything you'd like to change?")
+          "Would you like me to fix these, or submit as is?",
+          "Everything lines up with what you described. Ready to submit, or is there anything you'd like to change?"))
 
     - kind: SetVariable
       id: sendFinalReview
@@ -109,7 +111,13 @@ beginDialog:
         ="I showed the complete job description for a final review." &
         If(CountRows(Topic.FinalOut.structuredOutput.items_to_resolve) > 0,
           " I listed these items the manager could fix: " & Concat(Topic.FinalOut.structuredOutput.items_to_resolve, section & ": " & text, " | ") & ". I offered to fix them, or the manager can ask for other changes or submit as is.",
-          " Everything was consistent, and I asked whether they are ready to submit or want any changes.")
+          " Everything was consistent, and I asked whether they are ready to submit or want any changes.") &
+        If(IsBlank(Global.NP_PendingQuestion), "", " Instead of the usual closing, I asked this question: " & Global.NP_PendingQuestion)
+
+    - kind: SetVariable
+      id: clearPendingQuestionFinal
+      variable: Global.NP_PendingQuestion
+      value: =""
 
     - kind: SetVariable
       id: clearChangeNotesFinal
