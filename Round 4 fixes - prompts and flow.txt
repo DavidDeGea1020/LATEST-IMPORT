@@ -1,0 +1,99 @@
+JARVIS CREATE NEW POSITION - ROUND 4 FIXES (after Test run 3)
+=====================================================================
+
+Apply in this order. Nothing here changes any flow's inputs or outputs.
+
+
+1. SEND NEW POSITION HR EMAIL FLOW - fix the corrupted Word attachment
+---------------------------------------------------------------------
+Why: the .docx attached to the HR email is unreadable (about 22% of its
+bytes are replaced with the "unknown character" marker). The step that
+builds the attachment converts the file to binary and then back into text,
+which destroys it. The copy in SharePoint ("Open In Word" link) is not
+affected, because it is created in Save New Position Request.
+
+Where: Attach_Doc (Scope) > Condition > If yes > Append_Attachment
+       ("Append to array variable", variable Attachments)
+
+Current Value:
+  {
+    "Name": "@{body('Get_Request')?['DocName']}",
+    "ContentBytes": "@{base64ToBinary(body('Get_Doc')?['$content'])}"
+  }
+
+New Value:
+  {
+    "Name": "@{body('Get_Request')?['DocName']}",
+    "ContentBytes": "@{body('Get_Doc')?['$content']}"
+  }
+
+In the designer: open Append_Attachment, click the ContentBytes token,
+delete it, choose Insert expression (fx), paste
+    body('Get_Doc')?['$content']
+and click Add. Save the flow.
+
+Trigger input (RequestID) and response output (EmailSent) are unchanged.
+Test: submit one request, open the attachment from the email.
+
+
+2. INTERPRET MANAGER REPLY PROMPT - stop skipping intake questions
+---------------------------------------------------------------------
+Why: in Test run 3, "we need someone to own the exception queue" (said in
+the business reason) was saved as Primary Purpose and Owned Scope, so
+those two questions were never asked. Short answers to other items (sales
+plus client portfolio in one reply) still work.
+
+Find this line (under HOW TO READ THE MESSAGE):
+  - One message can answer several items, correct an earlier answer, and ask a question. Capture every fact about the position wherever it fits, not only the item just asked.
+
+Replace it with:
+  - One message can answer several items, correct an earlier answer, and ask a question. Capture short, clear answers to other items wherever they fit (for example, "no sales goals and no client portfolio" answers Sales and RelationshipManager). Fill the free-text keys PrimaryPurpose, DailyWork, OwnedScope, and Decisions only when PreviousQuestion asked about that item or the manager clearly answers it on purpose. A passing phrase inside an answer to another question (for example, "we need someone to own the exception queue" in a business reason) stays with the item that was asked, so that item's own question is still asked.
+
+Inputs and output format stay the same.
+
+
+3. INTAKE REPLY PROMPT - say when years are mapped to a standard range
+---------------------------------------------------------------------
+Why: the manager said "3 years"; the draft says "2-4 years" (your
+standard range) and nobody told the manager.
+
+Add this line right after the line about job codes:
+  - If SavedFields shows an experience range that differs from the number of years the manager gave (for example, they said 3 years and the saved range is 2-4 Years), mention the standard range in a few words, for example "3 years falls in our standard 2-4 year range."
+
+The 7 inputs and Text output stay the same.
+
+
+4. TOPICS - paste these three over the current ones
+---------------------------------------------------------------------
+06 NP Show Draft.yaml
+  Headings (Purpose, Education, Work Experience, Certifications and
+  Licenses) now have a blank line after them, so the text no longer runs
+  into the heading ("Purpose The Payroll...").
+
+08 NP Final Review.yaml
+  Same heading fix, and the KSA section now keeps its Knowledge, Skills,
+  and Abilities subheadings, as in the KSA review.
+
+12 NP Intake Turn.yaml
+  Supervisor formatting: 13 directory entries (for example Rafael E.
+  Barrera Renault, Joseph Nader, Nicolas Young) have no title, division,
+  or department. They were saved as "Name,  (: )". Now:
+    Helen Munoz, Payments Governance and Operations Manager (Operations: Payments Governance & Ops)
+    Rafael E. Barrera Renault (Teams: Exec Adm; Human Resources; ...)
+  Values are also trimmed (one title in the list ends with a space).
+
+All IDs are already filled in. Simulation: 36/36 scenarios pass
+(1 new: blank directory fields), and the planted-bug tests still catch
+every bug.
+
+
+5. ENVIRONMENT CHECKS (no change to the build)
+---------------------------------------------------------------------
+- "Requested by svc_HRConnect": the topic sends System.User.Email, same as
+  your old submit topic. The test conversation was signed in as the
+  svc_HRConnect account. Run one test from your own account in M365
+  Copilot; the email should show your name, title, and department.
+- The email went to Eric Diaz although Elena De Rossi was chosen. If the
+  environment variable "JD HRBP Email - Elena De Rossi" is set to your
+  address in this environment for testing, that's expected. Set it to her
+  real address before go-live.
