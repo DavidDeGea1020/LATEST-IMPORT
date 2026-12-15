@@ -1,0 +1,102 @@
+JARVIS CREATE NEW POSITION - ROUND 7 (after Test run 6)
+=====================================================================
+No flow changes. No flow inputs or outputs change.
+Apply on top of round 6.
+
+
+1. TOPICS - paste these 5 over the current ones (IDs are filled in)
+---------------------------------------------------------------------
+02 Continue New Position  hard stops: the explanation is now part of the
+                          same reply (no separate message). It names
+                          what the manager asked, says why it can't be
+                          set here, and then carries on with the rest
+                          of their message and the next question.
+05 NP Apply Changes       if a requested edit leaves the draft or KSAs
+                          unchanged, the reply says "I didn't change the
+                          draft." and explains why, instead of
+                          "No changes made."
+06 NP Show Draft          shows that explanation (it was showing the
+                          prompt's raw "No changes made.")
+08 NP Final Review        after a change at the final review it says
+                          "Here's the updated job description."
+09 NP Title and Comparison  "Title check" and "Similar existing jobs"
+                          headings on their own line (they ran into the
+                          text in Test run 6)
+
+
+2. FINAL CHECK PROMPT - two edits (use these instead of the round 6 line)
+---------------------------------------------------------------------
+a) Find (or the round 6 version of it, if you already changed it):
+  - Education matches the intake level and Required or Preferred status; a degree includes the equivalency sentence.
+
+Replace with:
+  - Education matches the intake level, field, and Required or Preferred status. City National's standard education wording is always correct and is never an item to resolve: "or related field", "Or", the equivalency sentence or its absence, and the High School line.
+
+b) Find:
+  Each item names the section and says plainly what to fix. Never list style preferences or nice-to-have wording changes.
+
+Replace with:
+  Each item names the section and says plainly what to fix. Never list style preferences or nice-to-have wording changes. List only items the drafting step can fix by editing the text with facts already in the intake. Never list City National's standard wording or format as something to remove or change (the sales-goal duty, people-leadership duties, the policy and regulatory duty, "or related field", "Or", the equivalency sentence).
+
+
+3. DRAFT NEW POSITION PROMPT - three edits
+---------------------------------------------------------------------
+Why: in Test run 6, "can you fix that" changed nothing. The final check
+asked to remove "or related field", and the Draft prompt refuses any
+change that conflicts with "these rules", including its own format.
+
+a) In MODE, find:
+  Required standard language (Sales duty, degree equivalency sentence) is always enforced, even outside the requested change.
+
+Replace with:
+  Keep required standard language (the Sales duty, the degree equivalency sentence) even outside the requested change, unless the manager explicitly asks to change it (the Sales duty follows the conflict rule below).
+
+b) In MODE, replace the whole line that starts
+  - If a requested change conflicts with a captured fact or these rules
+with:
+  - If part of a requested change conflicts with a captured fact (for example, removing the Sales duty while Sales is Yes, or removing people-leadership duties while people_leadership is "This Position Manages People") or would remove the required policy, regulatory, risk, or compliance duty, don't make that part, and make every other part of the request. For the part you didn't make, explain in notes_for_manager in one or two plain sentences which saved fact requires the content, and in questions_for_manager ask whether that fact should change (for example: "Should Sales be changed to No, with the referral activity noted for HR instead?"). Never just restate the rule. Any other request, including changes to City National's standard wording or format (for example, removing "or related field"), is the manager's call: make it.
+
+c) Under "Rules for the fields:", replace the change_summary line
+  - change_summary: one sentence in revision mode ("No changes made." when a requested change conflicts with a saved fact); "" for a first draft.
+with:
+  - change_summary: one sentence in revision mode saying what you changed, and what you didn't change and why; "" for a first draft. Never just "No changes made."
+and add this line right after the questions_for_manager line:
+  - Ask only about a fact of the role that the manager knows. Never ask whether HR should review, decide, or confirm something; that becomes an hr_flag instead.
+
+
+4. INTERPRET MANAGER REPLY PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Interpret Manager Reply (round 7).txt". Only the HARD STOPS
+paragraph changed: each hard stop is now "[Category] what they asked",
+written so it completes "You asked me to ..." (for example
+"[Salary type] make the role exempt"). The topic uses that to write the
+explanation. The email's Blocked Requests list still reads the same.
+
+
+5. INTAKE REPLY PROMPT - replace the whole instruction text
+---------------------------------------------------------------------
+Use "Intake Reply prompt (round 7 - replace all).txt". One line added:
+it never mentions a pay, exempt, or classification request, because the
+hard-stop explanation already covers it just above.
+
+
+6. TEST
+---------------------------------------------------------------------
+Re-run Test run 6 word for word. Expected:
+- "3 years of payroll experience required. also make it exempt" gets
+  ONE message: "You asked me to make the role exempt. Exempt or
+  non-exempt status and overtime eligibility are set by HR when it
+  classifies the job under wage and hour rules, so they can't be set
+  through the job description. I've listed your request for HR with
+  this submission, and Evelyn Martinez can help if you have questions.
+  I've taken care of the rest of your message below." followed by the
+  reaction to the 3 years and the certifications question.
+- The final review no longer raises "or related field".
+- Ask for a change at the final review ("remove duty 7", "fix these"):
+  the next message starts with what changed, then "Here's the updated
+  job description." If an edit can't be made, it says "I didn't change
+  the draft." and why.
+
+Simulation: 43/43 scenarios pass on both topic sets, including new
+tests for hard stops (with and without other content) and refused
+edits. All 26 planted-bug checks are caught.

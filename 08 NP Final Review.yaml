@@ -55,7 +55,7 @@ beginDialog:
       variable: init:Topic.FinalMsg
       value: |-
         =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
-        "All right, here's the complete job description for your final review." & Char(10) & Char(10) &
+        If(Global.NP_Stage = "FinalReview", "Here's the updated job description.", "All right, here's the complete job description for your final review.") & Char(10) & Char(10) &
         "**" & Global.NP_Intake.RequestedTitle & "**" & Char(10) & Char(10) &
         "**Purpose**" & Char(10) & Char(10) & Global.NP_Draft.purpose &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &

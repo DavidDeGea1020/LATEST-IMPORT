@@ -7,7 +7,7 @@ beginDialog:
       id: buildDraftMessage
       variable: init:Topic.DraftMsg
       value: |-
-        =If(Not(IsBlank(Global.NP_Draft.change_summary)) && Global.NP_Draft.change_summary <> "No changes requested.", Global.NP_Draft.change_summary & Char(10) & Char(10), "") &
+        =If(IsBlank(Global.NP_ChangeNotes), "", Global.NP_ChangeNotes & Char(10) & Char(10)) &
         If(IsBlank(Global.NP_Intake.RequestedTitle), "", "**" & Global.NP_Intake.RequestedTitle & "**" & Char(10) & Char(10)) &
         "**Purpose**" & Char(10) & Char(10) & Global.NP_Draft.purpose &
         Char(10) & Char(10) & "---" & Char(10) & Char(10) &
